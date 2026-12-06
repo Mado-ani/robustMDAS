@@ -27,8 +27,16 @@ generate_reference(
 \item{verbose}{Print progress}
 }
 \value{
-Data frame with reference values
+Data frame with columns \code{mdas}, \code{energy}, \code{mmd}, and \code{ks_max}
+(one row per replication, NA rows removed). All four columns are computed on
+the same contamination-matched resplits, ensuring a coherent permutation null
+for all components of the Cauchy combination test.
 }
 \description{
-Generate Monte Carlo Reference Distribution
+Generates a reference distribution by repeatedly resplitting the full
+(combined) dataset and computing all four measures on each resplit.
+Because the same pool — including any contamination — is used for both the
+observed statistics and every reference split, the resulting empirical
+p-values answer a coherent permutation null: ``is the observed split unusual
+relative to random splits of these same data?''
 }

@@ -63,6 +63,11 @@ robust_diagnostic <- function(
   )
   
   if (verbose) cat("Step 2: Reconstructing full dataset...\n")
+  # The full dataset (including any contamination) is used as the resampling
+  # pool. Each Monte Carlo resplit sees the same contaminated observations as
+  # the observed split, so the reference distribution is contamination-matched.
+  # The resulting p-value answers the permutation null: "is this split unusual
+  # relative to random splits of these same data?" — not "are the data clean?"
   X_full <- rbind(X_train, X_test)
   
   if (verbose) cat("Step 3: Generating Monte Carlo reference distribution (", 
@@ -77,12 +82,17 @@ robust_diagnostic <- function(
   )
   
   if (verbose) cat("Step 4: Computing empirical p-values...\n")
-  
+
+  # All four p-values are derived from the same contamination-matched
+  # Monte Carlo reference distribution, ensuring a coherent permutation null.
+  # The KS component uses the max KS statistic (not the analytic p-value)
+  # so that it is compared against the reference distribution of the same
+  # quantity computed on each resplit.
   p_values <- c(
-    mdas = empirical_p_value(observed_stats$mdas, ref_dist$mdas),
+    mdas   = empirical_p_value(observed_stats$mdas,   ref_dist$mdas),
     energy = empirical_p_value(observed_stats$energy, ref_dist$energy),
-    mmd = empirical_p_value(observed_stats$mmd, ref_dist$mmd),
-    ks = min(ks_res$p_adj)
+    mmd    = empirical_p_value(observed_stats$mmd,    ref_dist$mmd),
+    ks     = empirical_p_value(ks_res$max_stat,       ref_dist$ks_max)
   )
   
   if (verbose) cat("Step 5: Cauchy combination test...\n")

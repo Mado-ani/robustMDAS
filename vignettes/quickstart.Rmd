@@ -30,8 +30,15 @@ X_train <- data[train_idx, -ncol(data)]
 X_test <- data[-train_idx, -ncol(data)]
 
 # Run diagnostic
+# All four components (MDAS, energy, MMD, KS) are calibrated against
+# the same contamination-matched Monte Carlo reference distribution.
+# The KS p-value is empirical (from the reference), not analytic.
 result <- robust_diagnostic(X_train, X_test, n_replications = 50)
 
 # Print results
 cat("P-value:", result$p_combined, "\n")
 cat("Decision:", ifelse(result$reject_null, "INADEQUATE", "ADEQUATE"), "\n")
+cat("\nIndividual empirical p-values:\n")
+print(round(result$p_values, 4))
+cat("\nFeature attribution (Bonferroni-adjusted KS, for diagnosis only):\n")
+print(round(result$ks_diagnosis$all_p_adj, 4))

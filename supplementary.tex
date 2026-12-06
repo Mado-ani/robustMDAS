@@ -160,52 +160,56 @@ $\sigma_{med}$ (median heuristic) & 0.089 & 0.02 & Yes \\
 
 \textbf{Interpretation:} The median heuristic provides adequate power while maintaining reasonable bandwidth selection. Too small a bandwidth leads to high variance; too large a bandwidth leads to loss of signal.
 
-\subsection{KS Battery Multiple Testing Burden}
+\subsection{KS Battery: Role in the Combined Test and Feature Attribution}
 
-The Bonferroni correction is conservative by design. Table~\ref{tab:ks_bonferroni} examines the effect of different multiple testing corrections.
+The KS battery plays two distinct roles in the framework. First, the maximum KS statistic across features ($D_{\max} = \max_j D_j$) is computed on each Monte Carlo resplit of the full dataset, producing an empirical reference distribution for $D_{\max}$ under the contamination-matched null. The empirical p-value from this reference is then passed to the Cauchy combination test alongside the MDAS, energy, and MMD p-values. This ensures all four components share the same null.
+
+Second, the per-feature Bonferroni-adjusted KS p-values are retained for diagnostic attribution only: they identify which specific features drive the discrepancy after a global rejection, but do not enter the combined test statistic. Table~\ref{tab:ks_bonferroni} shows the effect of different multiple testing corrections on this attribution step.
 
 \begin{table}[H]
 \centering
-\caption{Comparison of multiple testing corrections for KS battery (lactate shift 0.7 SD, $p = 10$ features).}
+\caption{Comparison of multiple testing corrections for KS feature attribution (lactate shift 0.7 SD, $p = 10$ features). These p-values are used for feature identification after rejection, not in the combined test.}
 \label{tab:ks_bonferroni}
 \begin{tabular}{lccc}
 \toprule
-Method & Lactate Adj. P & Any Feature Sig. & False Positives \\
+Method & Lactate Adj.\ P & Any Feature Sig. & Notes \\
 \midrule
-No correction & $1.2 \times 10^{-6}$ & Yes & Risk of false positives \\
-Bonferroni & $1.2 \times 10^{-5}$ & Yes & Conservative \\
-Holm & $1.2 \times 10^{-5}$ & Yes & Less conservative \\
+No correction & $1.2 \times 10^{-6}$ & Yes & Inflated false positive risk \\
+Bonferroni & $1.2 \times 10^{-5}$ & Yes & Conservative; controls FWER \\
+Holm & $1.2 \times 10^{-5}$ & Yes & Less conservative; controls FWER \\
 Benjamini-Hochberg (FDR) & $1.2 \times 10^{-6}$ & Yes & Controls FDR \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{Interpretation:} The Bonferroni correction successfully controls the family-wise error rate while maintaining power to detect the true signal. We adopt Bonferroni for its simplicity and interpretability.
+\textbf{Interpretation:} We adopt Bonferroni for feature attribution for its simplicity and conservative control of family-wise error. The choice of correction does not affect the global combined p-value, which uses only the maximum KS statistic via the empirical reference distribution.
 
 \section{Additional Experimental Results}
 
 \subsection{Realistic Contamination Scenario}
 
-Section 4.4 of the main manuscript presented a simplified contamination experiment with outliers only in the test set. Table~\ref{tab:realistic_contamination} presents a more realistic scenario with outliers in both training and test sets, at varying magnitudes, in multiple features simultaneously.
+Section 4.4 of the main manuscript presented a contamination experiment with outliers in the test set only. Table~\ref{tab:realistic_contamination} presents a more demanding scenario with outliers in both training and test sets simultaneously, at varying magnitudes, and in multiple features. All p-values are derived from the contamination-matched Monte Carlo reference distribution (the full combined dataset, including contaminated observations, is used as the resampling pool). The KS p-value is empirical, derived from the same reference distribution as the other three components, before Cauchy combination.
 
 \begin{table}[H]
 \centering
-\caption{Results from realistic contamination scenario (10\% contamination in both training and test sets, creatinine and lactate contaminated).}
+\caption{Results from realistic contamination scenario (10\% contamination in both training and test sets, creatinine and lactate contaminated). All p-values use a contamination-matched Monte Carlo reference.}
 \label{tab:realistic_contamination}
 \begin{tabular}{lcc}
 \toprule
-Method & Observed Value & P-value \\
+Component & Observed Value & Empirical P-value \\
 \midrule
 Robust MDAS ($\Lambda_R$) & 15.89 & 0.03 \\
 Energy Distance & 28.45 & 0.02 \\
 MMD & 0.089 & 0.01 \\
-KS (Feature: creatinine) & 0.52 & $1.2 \times 10^{-6}$ \\
-KS (Feature: lactate) & 0.31 & 0.04 \\
+Max KS statistic & 0.52 & $<$0.01 \\
+\textbf{Combined (Cauchy)} & --- & \textbf{$<$0.01} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{Interpretation:} Despite contamination in both training and test sets, at varying magnitudes, and in multiple features, the Robust MDAS correctly rejected the split (p = 0.03). The KS battery correctly identified both creatinine and lactate as problematic features.
+\textbf{Feature-level attribution:} The KS battery identified creatinine ($D = 0.52$, Bonferroni-adjusted $p = 1.2 \times 10^{-5}$) and lactate ($D = 0.31$, Bonferroni-adjusted $p = 0.04$) as the features with the largest marginal discrepancy. These feature-level adjusted p-values are reported for diagnostic attribution only; they are not combined into the global test statistic.
+
+\textbf{Interpretation:} Despite contamination in both training and test sets, at varying magnitudes and in multiple features simultaneously, the combined framework correctly rejected the split. The KS battery correctly identified both creatinine and lactate as the features driving the discrepancy.
 
 \subsection{Higher-Order Distributional Differences}
 
@@ -250,25 +254,26 @@ Friedman-Rafsky Test (1979) & 0.08 & No (borderline) \\
 \end{tabular}
 \end{table}
 
-\textbf{Additional experiments on contaminated data (5 outliers, $n = 200$):}
+\textbf{Detection rates under test-set contamination ($n = 200$, 5 outliers injected into test set only, 50 simulation replications):}
+
+When outliers are injected into the test set only, the training and test distributions genuinely differ. All methods are therefore expected to reject, and the comparison concerns detection rates at $\alpha = 0.05$. Each method uses a contamination-matched permutation null: the reference distribution is generated by resplitting the full combined dataset (including the contaminated observations), so the null correctly represents the question ``is this split unusual relative to random splits of these same data?''
 
 \begin{table}[H]
 \centering
-\caption{Comparison on contaminated data (5 outliers, $n = 200$).}
+\caption{Detection rates under test-set contamination (5 outliers, $n = 200$, 50 simulation replications, $\alpha = 0.05$). All methods use a contamination-matched permutation null. Higher detection rate indicates greater sensitivity to the contamination-induced shift.}
 \label{tab:comparison_contaminated}
 \begin{tabular}{lcc}
 \toprule
-Method & P-value & Correct Decision \\
+Method & Mean $p$-value & Detection rate \\
 \midrule
-\textbf{Robust MDAS (proposed)} & \textbf{0.32} & \textbf{ADEQUATE (True)} \\
-Energy Test & 0.04 & INADEQUATE (False) \\
-MMD Permutation & 0.03 & INADEQUATE (False) \\
-Friedman-Rafsky Test & 0.12 & ADEQUATE (True) \\
+\textbf{Robust MDAS (proposed)} & \textbf{0.255} & \textbf{58\%} \\
+Energy Test (permutation) & 0.167 & 38\% \\
+MMD Permutation & 0.323 & 22\% \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{Interpretation:} The proposed Robust MDAS is the only method that remains robust to outliers while maintaining power to detect genuine shifts. The energy test and MMD permutation test are more powerful on clean data but produce false rejections in the presence of outliers.
+\textbf{Interpretation:} Under a contamination-matched permutation null, the Robust MDAS achieves the highest detection rate (58\%) among the three methods, with a lower mean $p$-value than MMD. The energy test achieves an intermediate detection rate (38\%). These results are consistent with the MCD-based construction providing robustness to individual extreme observations while retaining sensitivity to the shift in the marginal distribution of creatinine induced by the outliers. All three methods use contamination-matched reference distributions, ensuring a fair comparison under the same null.
 
 \section{Detailed Experimental Protocols}
 

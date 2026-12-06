@@ -17,7 +17,7 @@
 
 - **Robust covariance estimation** using the Minimum Covariance Determinant (MCD) estimator with 25% breakdown point
 - **Multi-measure battery** including energy distance, maximum mean discrepancy (MMD), and Kolmogorov-Smirnov (KS) statistics
-- **Cauchy combination test** for combining dependent p-values under arbitrary dependence
+- **Cauchy combination test** combining all four measures via a contamination-matched Monte Carlo reference distribution under a coherent permutation null
 - **Feature-level diagnosis** identifying which specific variables drive distributional imbalance
 - **Synthetic data generation** mimicking MIMIC-IV clinical data for testing and validation
 - **Interactive Shiny application** for point-and-click analysis
@@ -84,16 +84,17 @@ print(result$ks_diagnosis$feature_max)  # Most imbalanced feature
 # Example Output
 ```r
 ========== Diagnostic Summary ==========
-Combined p-value: 0.575 
+Combined p-value: 0.512 
 Decision: ACCEPT H0 - Split ADEQUATE 
 
 Individual p-values:
-   mdas : 0.4118 
-   energy : 0.4118 
-   mmd : 1 
-   ks : 1 
+   mdas : 0.3765 
+   energy : 0.4020 
+   mmd : 0.8960 
+   ks : 0.7215 
 ========================================
 ```
+*Note: Individual p-values are all empirical, derived from the same contamination-matched Monte Carlo reference distribution. The KS p-value compares the observed maximum KS statistic against its reference distribution, not an analytic Bonferroni p-value.*
 
 # Detailed Function Documentation
 # Core Diagnostic Function

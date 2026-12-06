@@ -28,8 +28,25 @@ sensitivity_mcd_alpha <- function(
     ref_values <- numeric(n_replications)
     for (i in 1:n_replications) {
       idx_train <- sample(n_total, n_tr)
-      ref_mdas <- robust_mdas(X_full[idx_train, ], X_full[-idx_train, ], alpha = alpha)
-      ref_values[i] <- ref_mdas$lambda
+      # Use nsamp = 500 to match the main diagnostic and avoid exhaustive
+      # subset search (nsamp = "best") which is prohibitively slow.
+      ref_mdas <- robustbase::covMcd(X_full[idx_train, ], alpha = alpha,
+                                     nsamp = 500, maxcsteps = 200)
+      ref_tr   <- robustbase::covMcd(X_full[idx_train, ], alpha = alpha,
+                                     nsamp = 500, maxcsteps = 200)
+      ref_te   <- robustbase::covMcd(X_full[-idx_train, ], alpha = alpha,
+                                     nsamp = 500, maxcsteps = 200)
+      n_tr_ref <- length(idx_train)
+      n_te_ref <- n_total - n_tr_ref
+      Sp <- ((n_tr_ref-1)*ref_tr$cov + (n_te_ref-1)*ref_te$cov) / (n_tr_ref+n_te_ref-2)
+      ev <- eigen(Sp, symmetric = TRUE, only.values = TRUE)$values
+      if (min(ev) < 1e-8) Sp <- Sp + diag(1e-6, ncol(Sp))
+      Si <- solve(Sp)
+      dXY <- mean(apply(sweep(X_full[idx_train,],  2, ref_te$center), 1,
+                        function(x) as.numeric(t(x) %*% Si %*% x)))
+      dYX <- mean(apply(sweep(X_full[-idx_train,], 2, ref_tr$center), 1,
+                        function(x) as.numeric(t(x) %*% Si %*% x)))
+      ref_values[i] <- (dXY + dYX) / 2
     }
     
     p_value <- empirical_p_value(mdas_res$lambda, ref_values)
